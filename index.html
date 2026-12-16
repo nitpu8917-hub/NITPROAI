@@ -333,6 +333,27 @@
           <h3 class="text-sm font-bold text-white khmer-text">ជ្រើសរើសសំឡេង AI ខ្មែរ (Khmer AI Voice Studio)</h3>
           <div id="voiceCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           <div class="p-3 rounded-xl bg-[#181e2d] border border-[#263048] space-y-2">
+            <label class="text-xs text-slate-300 font-medium block khmer-text">សំឡេង Gemini AI ធម្មតា (តួស្រី / តួប្រុស)</label>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="text-[11px] text-pink-300 block mb-1">តួស្រី (Female):</span>
+                <select id="femaleVoiceSelect" class="w-full bg-[#10141f] border border-[#2a344d] rounded-lg px-2 py-1.5 text-xs text-white">
+                  <option value="Zephyr" selected>Zephyr (ស្រី ធម្មតា/ក្មេង)</option>
+                  <option value="Leda">Leda (ស្រី ទន់ភ្លន់/ក្មេង)</option>
+                  <option value="Kore">Kore (ស្រី ច្បាស់/ធម្មតា)</option>
+                </select>
+              </div>
+              <div>
+                <span class="text-[11px] text-sky-300 block mb-1">តួប្រុស (Male):</span>
+                <select id="maleVoiceSelect" class="w-full bg-[#10141f] border border-[#2a344d] rounded-lg px-2 py-1.5 text-xs text-white">
+                  <option value="Puck" selected>Puck (ប្រុស ធម្មតា/រលូន)</option>
+                  <option value="Fenrir">Fenrir (ប្រុស ស្វាហាប់)</option>
+                  <option value="Charon">Charon (ប្រុស ធ្ងន់)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#181e2d] border border-[#263048] space-y-2">
             <label class="text-xs text-slate-300 font-medium block">Voice Pitch &amp; Speed</label>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -572,6 +593,8 @@
       origVolume: 0,
       ttsRate: 1.0,
       ttsPitch: 1.0,
+      femaleVoice: 'Zephyr',
+      maleVoice: 'Puck',
       subFontSize: 18,
       subColor: '#ffffff',
       subBg: 'rgba(0,0,0,0.72)',
@@ -1415,7 +1438,7 @@
     }
 
     async function geminiGenerateTtsForLine(line, apiKey) {
-      const voiceName = line.speaker === 'F' ? 'Aoede' : 'Charon';
+      const voiceName = line.speaker === 'F' ? state.femaleVoice : state.maleVoice;
       const ttsModels = [state.geminiTtsModel, 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview']
         .filter((v, i, a) => a.indexOf(v) === i);
       let data = null;
@@ -1633,6 +1656,14 @@
     document.getElementById('ttsRateRange').addEventListener('input', (e) => {
       state.ttsRate = parseFloat(e.target.value);
       document.getElementById('ttsRateVal').textContent = state.ttsRate;
+    });
+    document.getElementById('femaleVoiceSelect').addEventListener('change', (e) => {
+      state.femaleVoice = e.target.value;
+      showToast(`សំឡេងតួស្រី: ${state.femaleVoice} (ចុច Generate Voice ដើម្បីអនុវត្ត)`);
+    });
+    document.getElementById('maleVoiceSelect').addEventListener('change', (e) => {
+      state.maleVoice = e.target.value;
+      showToast(`សំឡេងតួប្រុស: ${state.maleVoice} (ចុច Generate Voice ដើម្បីអនុវត្ត)`);
     });
     document.getElementById('ttsPitchRange').addEventListener('input', (e) => {
       state.ttsPitch = parseFloat(e.target.value);
