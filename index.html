@@ -1368,7 +1368,8 @@
         data = await res.json();
         if (res.ok) { state.geminiModel = m; break; }
         lastErr = data.error?.message || 'Gemini translate error';
-        if (res.status !== 404 && !/no longer available|not found|deprecated/i.test(lastErr)) break;
+        if (res.status === 401 || res.status === 403 || /API key not valid|permission/i.test(lastErr)) break;
+        await new Promise(r => setTimeout(r, 900));
       }
       if (!data || data.error) throw new Error(lastErr || data?.error?.message || 'Gemini translate error');
       const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
@@ -1388,16 +1389,26 @@
       const prompt = `Translate each "src" line below into natural spoken Khmer ("km") and keep the same JSON array structure with id and km:
 ` +
         JSON.stringify(lines.map(l => ({ id: l.id, src: l.src })));
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${state.geminiModel}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'Gemini translate error');
+      const modelsToTry = [state.geminiModel, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite']
+        .filter((v, i, a) => a.indexOf(v) === i);
+      let data = null;
+      let lastErr = '';
+      for (const m of modelsToTry) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        data = await res.json();
+        if (res.ok) { state.geminiModel = m; break; }
+        lastErr = data.error?.message || 'Gemini translate error';
+        if (res.status === 401 || res.status === 403 || /API key not valid|permission/i.test(lastErr)) break;
+        await new Promise(r => setTimeout(r, 900));
+      }
+      if (!data || data.error) throw new Error(lastErr || data?.error?.message || 'Gemini translate error');
       const translated = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
       const map = new Map(translated.map(t => [t.id, t.km]));
       return lines.map(l => ({ ...l, km: map.get(l.id) || l.km, audioUrl: null }));
@@ -1424,7 +1435,8 @@
         data = await res.json();
         if (res.ok) { state.geminiTtsModel = m; break; }
         lastErr = data.error?.message || 'Gemini TTS error';
-        if (res.status !== 404 && !/no longer available|not found|deprecated/i.test(lastErr)) break;
+        if (res.status === 401 || res.status === 403 || /API key not valid|permission/i.test(lastErr)) break;
+        await new Promise(r => setTimeout(r, 900));
       }
       if (!data || data.error) throw new Error(lastErr || data?.error?.message || 'Gemini TTS error');
       const inline = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
